@@ -1,6 +1,6 @@
 [workspace]
 name = "restate"
-version = "0.5.2"
+version = "0.5.3"
 authors = ["Marius S <marius@seritan.net>"]
 description = "Durable execution flows in Mojo via Restate: the Rust SDK owns the event loop and journal behind a C-ABI shim; business logic is Mojo, on one thread or N."
 preview = ["pixi-build"]
@@ -29,7 +29,7 @@ restate-shim = { path = "ffi" }
 # `pixi shelf add` resolves the tin's own deps at the published rev, and a
 # mismatch gives two source records for one package ("encountered duplicate
 # records for threads-mojo-…_source.conda").
-threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "281983554c4d88e84279ff67360b8a55f2f35d09" }
+threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "ab965180c3d6f54c6a371e794b7a782c00fe12d6" }
 
 [tasks]
 counter = "mkdir -p build && mojo build examples/counter.mojo -I src -o build/counter && ./build/counter"
@@ -48,7 +48,7 @@ it-served = "bash test/served.sh"
 # the Mojo import stays `from restate import …`.
 [package]
 name = "restate-mojo"
-version = "0.5.2"
+version = "0.5.3"
 
 [package.build]
 backend = { name = "pixi-build-mojo", version = "0.*" }
@@ -64,7 +64,7 @@ extra-args = ["-I", "$PREFIX/lib/mojo"]
 [package.host-dependencies]
 mojo-compiler = "==1.3.0.dev2026120205"
 # threads-mojo — keep in step with [dependencies] above.
-threads-mojo ={ git = "https://github.com/magmalake/threads.mojo", rev = "281983554c4d88e84279ff67360b8a55f2f35d09" }
+threads-mojo ={ git = "https://github.com/magmalake/threads.mojo", rev = "ab965180c3d6f54c6a371e794b7a782c00fe12d6" }
 
 [package.build-dependencies]
 mojo-compiler = "==1.3.0.dev2026120205"
@@ -73,4 +73,4 @@ mojo-compiler = "==1.3.0.dev2026120205"
 mojo-compiler = "==1.3.0.dev2026120205"
 restate-shim = { path = "ffi" }
 # threads-mojo — keep in step with [dependencies] above.
-threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "281983554c4d88e84279ff67360b8a55f2f35d09" }
+threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "ab965180c3d6f54c6a371e794b7a782c00fe12d6" }

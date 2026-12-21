@@ -28,7 +28,7 @@ restate-shim = { path = "ffi" }
 # `pixi shelf add` resolves the tin's own deps at the published rev, and a
 # mismatch gives two source records for one package ("encountered duplicate
 # records for threads-mojo-…_source.conda").
-threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "2a243ca26617f414be86ce725c24f1f5d316ffe9" }
+threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "38cbba69da4b22de0996c0bb8acd527a1d74d361" }
 
 [tasks]
 counter = "mkdir -p build && mojo build examples/counter.mojo -I src -o build/counter && ./build/counter"
@@ -50,11 +50,14 @@ name = "restate-mojo"
 version = "0.5.4"
 
 [package.build]
-backend = { name = "pixi-build-mojo", version = "0.*" }
+backend = { name = "pixi-build-mojo", version = "0.3.*" }
 
 [package.build.config.pkg]
 path = "src/restate"
 name = "restate"
+# pixi-build-mojo 0.3 ships a library as source by default; keep the
+# precompiled package (.mojoc) that consumers have always installed.
+format = "precompiled"
 # pixi-build-mojo 0.2.4 does not put host dependencies' .mojopkg on the Mojo
 # import path, so `from threads import …` fails at package-build time without
 # this. The backend template is `mojo package {{ pkg.extra_args }} …`.
@@ -63,7 +66,7 @@ extra-args = ["-I", "$PREFIX/lib/mojo"]
 [package.host-dependencies]
 mojo-compiler = "==1.3.0"
 # threads-mojo — keep in step with [dependencies] above.
-threads-mojo ={ git = "https://github.com/magmalake/threads.mojo", rev = "2a243ca26617f414be86ce725c24f1f5d316ffe9" }
+threads-mojo ={ git = "https://github.com/magmalake/threads.mojo", rev = "38cbba69da4b22de0996c0bb8acd527a1d74d361" }
 
 [package.build-dependencies]
 mojo-compiler = "==1.3.0"
@@ -72,4 +75,4 @@ mojo-compiler = "==1.3.0"
 mojo-compiler = "==1.3.0"
 restate-shim = { path = "ffi" }
 # threads-mojo — keep in step with [dependencies] above.
-threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "2a243ca26617f414be86ce725c24f1f5d316ffe9" }
+threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "38cbba69da4b22de0996c0bb8acd527a1d74d361" }

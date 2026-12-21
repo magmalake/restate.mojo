@@ -50,11 +50,14 @@ name = "restate-mojo"
 version = "0.5.4"
 
 [package.build]
-backend = { name = "pixi-build-mojo", version = "0.*" }
+backend = { name = "pixi-build-mojo", version = "0.3.*" }
 
 [package.build.config.pkg]
 path = "src/restate"
 name = "restate"
+# pixi-build-mojo 0.3 ships a library as source by default; keep the
+# precompiled package (.mojoc) that consumers have always installed.
+format = "precompiled"
 # pixi-build-mojo 0.2.4 does not put host dependencies' .mojopkg on the Mojo
 # import path, so `from threads import …` fails at package-build time without
 # this. The backend template is `mojo package {{ pkg.extra_args }} …`.

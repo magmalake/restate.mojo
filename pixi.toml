@@ -28,7 +28,7 @@ restate-shim = { path = "ffi" }
 # `pixi shelf add` resolves the tin's own deps at the published rev, and a
 # mismatch gives two source records for one package ("encountered duplicate
 # records for threads-mojo-…_source.conda").
-threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "2a243ca26617f414be86ce725c24f1f5d316ffe9" }
+threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "38cbba69da4b22de0996c0bb8acd527a1d74d361" }
 
 [tasks]
 counter = "mkdir -p build && mojo build examples/counter.mojo -I src -o build/counter && ./build/counter"
@@ -66,7 +66,7 @@ extra-args = ["-I", "$PREFIX/lib/mojo"]
 [package.host-dependencies]
 mojo-compiler = "==1.3.0"
 # threads-mojo — keep in step with [dependencies] above.
-threads-mojo ={ git = "https://github.com/magmalake/threads.mojo", rev = "2a243ca26617f414be86ce725c24f1f5d316ffe9" }
+threads-mojo ={ git = "https://github.com/magmalake/threads.mojo", rev = "38cbba69da4b22de0996c0bb8acd527a1d74d361" }
 
 [package.build-dependencies]
 mojo-compiler = "==1.3.0"
@@ -75,4 +75,4 @@ mojo-compiler = "==1.3.0"
 mojo-compiler = "==1.3.0"
 restate-shim = { path = "ffi" }
 # threads-mojo — keep in step with [dependencies] above.
-threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "2a243ca26617f414be86ce725c24f1f5d316ffe9" }
+threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "38cbba69da4b22de0996c0bb8acd527a1d74d361" }

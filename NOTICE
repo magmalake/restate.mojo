@@ -1,0 +1,9 @@
+Copyright 2026 Marius Seritan
+
+This software is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+The package contains librestatemojo (ffi/), which is linked with the Restate
+Rust SDK (https://github.com/restatedev/sdk-rust, MIT License) and the other
+Rust crates listed in ffi/Cargo.lock. The package's THIRDPARTY.yml has their
+licenses.

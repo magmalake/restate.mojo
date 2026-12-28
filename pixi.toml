@@ -1,7 +1,7 @@
 [workspace]
 name = "restate"
-version = "0.5.5"
-authors = ["Marius S <marius@seritan.net>"]
+version = "0.6.0"
+authors = ["Marius S <39998+winding-lines@users.noreply.github.com>"]
 description = "Durable execution flows in Mojo via Restate: the Rust SDK owns the event loop and journal behind a C-ABI shim; business logic is Mojo, on one thread or N."
 preview = ["pixi-build"]
 channels = [
@@ -16,19 +16,14 @@ platforms = ["osx-arm64", "linux-64", "linux-aarch64"]
 # it moves across all magmalake tins together.
 [dependencies]
 mojo = "==1.3.0"
+# The tests run a Restate server from npm.
+nodejs = "22.*"
 # The FFI shim is a pixi package (ffi/); pixi builds the Rust cdylib and
 # installs lib/librestatemojo.dylib into the env — no manual build step.
 restate-shim = { path = "ffi" }
-# threads-mojo at its Mojo 1.3.0 revision, a git rev because a .mojoc loads
-# only in the compiler that built it. It has the `TypedPool` served mode
-# depends on.
-#
-# The rev must be identical in all three places it appears in this file
-# ([dependencies], [package.host-dependencies], [package.run-dependencies]):
-# `pixi shelf add` resolves the tin's own deps at the published rev, and a
-# mismatch gives two source records for one package ("encountered duplicate
-# records for threads-mojo-…_source.conda").
-threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "38cbba69da4b22de0996c0bb8acd527a1d74d361" }
+# recipe.yaml has the same two revisions.
+threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "e74bff7fef4929770a0bcc59cb781c7fe65f64aa" }
+libc = { git = "https://github.com/magmalake/libc.mojo", rev = "b45deb4b678e0a38c4a07da2bac9bcc454733395" }
 
 [tasks]
 counter = "mkdir -p build && mojo build examples/counter.mojo -I src -o build/counter && ./build/counter"
@@ -41,38 +36,14 @@ it = "bash test/integration.sh"
 # End-to-end gate for served mode: self-calls (the old deadlock), genuine
 # overlap between invocations, and stop() unwinding the driver.
 it-served = "bash test/served.sh"
+test = { depends-on = ["it", "it-served"] }
 
-# ── pixi-build: consumable as a pixi source dependency ──────────────────────
-# Conda package name is restate-mojo (restate is the upstream product name);
-# the Mojo import stays `from restate import …`.
+# ── The conda package ───────────────────────────────────────────────────────
+# recipe.yaml builds it: the precompiled `restate` module and the Rust library
+# in one package, `restate-mojo` (`restate` on Mojo Forge).
 [package]
 name = "restate-mojo"
-version = "0.5.5"
+version = "0.6.0"
 
 [package.build]
-backend = { name = "pixi-build-mojo", version = "0.3.*" }
-
-[package.build.config.pkg]
-path = "src/restate"
-name = "restate"
-# pixi-build-mojo 0.3 ships a library as source by default; keep the
-# precompiled package (.mojoc) that consumers have always installed.
-format = "precompiled"
-# pixi-build-mojo 0.2.4 does not put host dependencies' .mojopkg on the Mojo
-# import path, so `from threads import …` fails at package-build time without
-# this. The backend template is `mojo package {{ pkg.extra_args }} …`.
-extra-args = ["-I", "$PREFIX/lib/mojo"]
-
-[package.host-dependencies]
-mojo-compiler = "==1.3.0"
-# threads-mojo — keep in step with [dependencies] above.
-threads-mojo ={ git = "https://github.com/magmalake/threads.mojo", rev = "38cbba69da4b22de0996c0bb8acd527a1d74d361" }
-
-[package.build-dependencies]
-mojo-compiler = "==1.3.0"
-
-[package.run-dependencies]
-mojo-compiler = "==1.3.0"
-restate-shim = { path = "ffi" }
-# threads-mojo — keep in step with [dependencies] above.
-threads-mojo = { git = "https://github.com/magmalake/threads.mojo", rev = "38cbba69da4b22de0996c0bb8acd527a1d74d361" }
+backend = { name = "pixi-build-rattler-build", version = ">=0.3.13" }

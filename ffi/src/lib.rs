@@ -72,17 +72,17 @@ use std::time::Duration;
 use tokio::sync::mpsc as tmpsc;
 
 // ── status codes shared with the Mojo side ─────────────────────────────────
-const STATUS_OK: i32 = 0;
+const STATUS_OK: i64 = 0;
 /// The invocation is gone (suspended/cancelled by Restate) — abandon it.
-const STATUS_GONE: i32 = 1;
+const STATUS_GONE: i64 = 1;
 /// The operation failed with a Restate terminal error (message in rst_buf).
-const STATUS_TERMINAL: i32 = 2;
+const STATUS_TERMINAL: i64 = 2;
 /// Misuse / internal error (message via rst_last_error).
-const STATUS_ERROR: i32 = 3;
+const STATUS_ERROR: i64 = 3;
 /// get_state: no value for this key.
-const STATUS_EMPTY: i32 = 4;
+const STATUS_EMPTY: i64 = 4;
 /// run_enter: not in the journal — execute the closure, then rst_run_exit.
-const STATUS_EXECUTE: i32 = 5;
+const STATUS_EXECUTE: i64 = 5;
 
 // ── bridge plumbing ────────────────────────────────────────────────────────
 
@@ -467,7 +467,7 @@ pub extern "C" fn rst_serve(
     service_name: *const c_char,
     service_ty: i32,
     handlers_csv: *const c_char,
-) -> i32 {
+) -> i64 {
     let (Ok(addr), Ok(name), Ok(handlers)) = (
         unsafe { cstr(host_port) },
         unsafe { cstr(service_name) },
@@ -533,7 +533,7 @@ pub extern "C" fn rst_serve(
 /// receive timeout needs neither, and costs one wakeup every 25 ms per idle
 /// worker. A job still arrives with no added latency.
 #[no_mangle]
-pub extern "C" fn rst_stop() -> i32 {
+pub extern "C" fn rst_stop() -> i64 {
     STOPPING.store(true, Ordering::Release);
     STATUS_OK
 }
@@ -541,8 +541,8 @@ pub extern "C" fn rst_stop() -> i32 {
 /// Whether `rst_stop` has been called — lets the Mojo side tell an orderly
 /// shutdown apart from a genuine `rst_next` failure.
 #[no_mangle]
-pub extern "C" fn rst_stopping() -> i32 {
-    i32::from(STOPPING.load(Ordering::Acquire))
+pub extern "C" fn rst_stopping() -> i64 {
+    i64::from(STOPPING.load(Ordering::Acquire))
 }
 
 /// Block until the next invocation arrives; returns its handle (> 0), or 0 on
@@ -587,7 +587,7 @@ pub extern "C" fn rst_next() -> u64 {
     id
 }
 
-fn with_invocation<F: FnOnce(&Job) -> i32>(handle: u64, f: F) -> i32 {
+fn with_invocation<F: FnOnce(&Job) -> i64>(handle: u64, f: F) -> i64 {
     // Clone the Arc under the map lock, then *release it* before running `f`.
     // `f` blocks — a `rst_call` waits for the callee to finish — so holding the
     // map lock here would serialise every driver thread behind this one and
@@ -617,14 +617,14 @@ fn drop_invocation(handle: u64) {
 
 /// Send one command and block for one reply, translating channel breakage
 /// into STATUS_GONE (the invocation was suspended or cancelled by Restate).
-fn roundtrip(job: &Job, cmd: Cmd) -> Result<Reply, i32> {
+fn roundtrip(job: &Job, cmd: Cmd) -> Result<Reply, i64> {
     if job.cmd_tx.send(cmd).is_err() {
         return Err(STATUS_GONE);
     }
     job.reply_rx.recv().map_err(|_| STATUS_GONE)
 }
 
-fn reply_to_status(reply: Reply) -> i32 {
+fn reply_to_status(reply: Reply) -> i64 {
     match reply {
         Reply::Ok(bytes) => {
             set_scratch(bytes);
@@ -642,7 +642,7 @@ fn reply_to_status(reply: Reply) -> i32 {
     }
 }
 
-fn simple_op(handle: u64, cmd: Cmd) -> i32 {
+fn simple_op(handle: u64, cmd: Cmd) -> i64 {
     with_invocation(handle, |job| match roundtrip(job, cmd) {
         Ok(reply) => reply_to_status(reply),
         Err(status) => status,
@@ -650,7 +650,7 @@ fn simple_op(handle: u64, cmd: Cmd) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn rst_inv_handler(handle: u64) -> i32 {
+pub extern "C" fn rst_inv_handler(handle: u64) -> i64 {
     with_invocation(handle, |job| {
         set_scratch(job.handler.clone().into_bytes());
         STATUS_OK
@@ -658,7 +658,7 @@ pub extern "C" fn rst_inv_handler(handle: u64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn rst_inv_key(handle: u64) -> i32 {
+pub extern "C" fn rst_inv_key(handle: u64) -> i64 {
     with_invocation(handle, |job| {
         set_scratch(job.key.clone().into_bytes());
         STATUS_OK
@@ -666,7 +666,7 @@ pub extern "C" fn rst_inv_key(handle: u64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn rst_inv_input(handle: u64) -> i32 {
+pub extern "C" fn rst_inv_input(handle: u64) -> i64 {
     with_invocation(handle, |job| {
         set_scratch(job.input.clone());
         STATUS_OK
@@ -674,7 +674,7 @@ pub extern "C" fn rst_inv_input(handle: u64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn rst_inv_id(handle: u64) -> i32 {
+pub extern "C" fn rst_inv_id(handle: u64) -> i64 {
     with_invocation(handle, |job| {
         set_scratch(job.invocation_id.clone().into_bytes());
         STATUS_OK
@@ -682,12 +682,12 @@ pub extern "C" fn rst_inv_id(handle: u64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn rst_sleep(handle: u64, millis: u64) -> i32 {
+pub extern "C" fn rst_sleep(handle: u64, millis: u64) -> i64 {
     simple_op(handle, Cmd::Sleep(millis))
 }
 
 #[no_mangle]
-pub extern "C" fn rst_get_state(handle: u64, key: *const c_char) -> i32 {
+pub extern "C" fn rst_get_state(handle: u64, key: *const c_char) -> i64 {
     let Ok(key) = (unsafe { cstr(key) }) else {
         set_error("rst_get_state: null key");
         return STATUS_ERROR;
@@ -701,7 +701,7 @@ pub extern "C" fn rst_set_state(
     key: *const c_char,
     value: *const u8,
     value_len: usize,
-) -> i32 {
+) -> i64 {
     let Ok(key) = (unsafe { cstr(key) }) else {
         set_error("rst_set_state: null key");
         return STATUS_ERROR;
@@ -711,7 +711,7 @@ pub extern "C" fn rst_set_state(
 }
 
 #[no_mangle]
-pub extern "C" fn rst_clear_state(handle: u64, key: *const c_char) -> i32 {
+pub extern "C" fn rst_clear_state(handle: u64, key: *const c_char) -> i64 {
     let Ok(key) = (unsafe { cstr(key) }) else {
         set_error("rst_clear_state: null key");
         return STATUS_ERROR;
@@ -723,7 +723,7 @@ fn parse_target(
     service: *const c_char,
     handler: *const c_char,
     key: *const c_char,
-) -> Result<RequestTarget, i32> {
+) -> Result<RequestTarget, i64> {
     let (Ok(service), Ok(handler)) = (unsafe { cstr(service) }, unsafe { cstr(handler) }) else {
         set_error("call/send: null service/handler");
         return Err(STATUS_ERROR);
@@ -749,7 +749,7 @@ pub extern "C" fn rst_call(
     key: *const c_char,
     payload: *const u8,
     payload_len: usize,
-) -> i32 {
+) -> i64 {
     let target = match parse_target(service, handler, key) {
         Ok(t) => t,
         Err(status) => return status,
@@ -768,7 +768,7 @@ pub extern "C" fn rst_send(
     payload: *const u8,
     payload_len: usize,
     delay_millis: u64,
-) -> i32 {
+) -> i64 {
     let target = match parse_target(service, handler, key) {
         Ok(t) => t,
         Err(status) => return status,
@@ -781,14 +781,14 @@ pub extern "C" fn rst_send(
 /// its id in rst_buf; hand the id to the outside world (via rst_run/rst_call),
 /// then rst_awakeable_await it.
 #[no_mangle]
-pub extern "C" fn rst_awakeable_create(handle: u64) -> i32 {
+pub extern "C" fn rst_awakeable_create(handle: u64) -> i64 {
     simple_op(handle, Cmd::AwakeableCreate)
 }
 
 /// Await an awakeable created in this invocation; its resolved payload lands
 /// in rst_buf.
 #[no_mangle]
-pub extern "C" fn rst_awakeable_await(handle: u64, id: *const c_char) -> i32 {
+pub extern "C" fn rst_awakeable_await(handle: u64, id: *const c_char) -> i64 {
     let Ok(id) = (unsafe { cstr(id) }) else {
         set_error("rst_awakeable_await: null id");
         return STATUS_ERROR;
@@ -803,7 +803,7 @@ pub extern "C" fn rst_awakeable_resolve(
     id: *const c_char,
     value: *const u8,
     value_len: usize,
-) -> i32 {
+) -> i64 {
     let Ok(id) = (unsafe { cstr(id) }) else {
         set_error("rst_awakeable_resolve: null id");
         return STATUS_ERROR;
@@ -814,7 +814,7 @@ pub extern "C" fn rst_awakeable_resolve(
 
 /// Reject someone else's awakeable with a terminal error (journaled).
 #[no_mangle]
-pub extern "C" fn rst_awakeable_reject(handle: u64, id: *const c_char, message: *const c_char) -> i32 {
+pub extern "C" fn rst_awakeable_reject(handle: u64, id: *const c_char, message: *const c_char) -> i64 {
     let (Ok(id), Ok(msg)) = (unsafe { cstr(id) }, unsafe { cstr(message) }) else {
         set_error("rst_awakeable_reject: null argument");
         return STATUS_ERROR;
@@ -824,7 +824,7 @@ pub extern "C" fn rst_awakeable_reject(handle: u64, id: *const c_char, message: 
 
 /// Await a named workflow promise (workflow services only).
 #[no_mangle]
-pub extern "C" fn rst_promise_await(handle: u64, name: *const c_char) -> i32 {
+pub extern "C" fn rst_promise_await(handle: u64, name: *const c_char) -> i64 {
     let Ok(name) = (unsafe { cstr(name) }) else {
         set_error("rst_promise_await: null name");
         return STATUS_ERROR;
@@ -834,7 +834,7 @@ pub extern "C" fn rst_promise_await(handle: u64, name: *const c_char) -> i32 {
 
 /// Peek a named workflow promise: STATUS_OK with the value, or STATUS_EMPTY.
 #[no_mangle]
-pub extern "C" fn rst_promise_peek(handle: u64, name: *const c_char) -> i32 {
+pub extern "C" fn rst_promise_peek(handle: u64, name: *const c_char) -> i64 {
     let Ok(name) = (unsafe { cstr(name) }) else {
         set_error("rst_promise_peek: null name");
         return STATUS_ERROR;
@@ -849,7 +849,7 @@ pub extern "C" fn rst_promise_resolve(
     name: *const c_char,
     value: *const u8,
     value_len: usize,
-) -> i32 {
+) -> i64 {
     let Ok(name) = (unsafe { cstr(name) }) else {
         set_error("rst_promise_resolve: null name");
         return STATUS_ERROR;
@@ -864,7 +864,7 @@ pub extern "C" fn rst_promise_reject(
     handle: u64,
     name: *const c_char,
     message: *const c_char,
-) -> i32 {
+) -> i64 {
     let (Ok(name), Ok(msg)) = (unsafe { cstr(name) }, unsafe { cstr(message) }) else {
         set_error("rst_promise_reject: null argument");
         return STATUS_ERROR;
@@ -874,7 +874,7 @@ pub extern "C" fn rst_promise_reject(
 
 /// Cancel another invocation by id (journaled).
 #[no_mangle]
-pub extern "C" fn rst_cancel_invocation(handle: u64, invocation_id: *const c_char) -> i32 {
+pub extern "C" fn rst_cancel_invocation(handle: u64, invocation_id: *const c_char) -> i64 {
     let Ok(id) = (unsafe { cstr(invocation_id) }) else {
         set_error("rst_cancel_invocation: null id");
         return STATUS_ERROR;
@@ -886,14 +886,14 @@ pub extern "C" fn rst_cancel_invocation(handle: u64, invocation_id: *const c_cha
 /// the result (in rst_buf) — skip the computation. STATUS_EXECUTE: run the
 /// side effect, then call rst_run_exit with its result.
 #[no_mangle]
-pub extern "C" fn rst_run_enter(handle: u64) -> i32 {
+pub extern "C" fn rst_run_enter(handle: u64) -> i64 {
     simple_op(handle, Cmd::RunEnter(None))
 }
 
 /// Provide the side-effect result; it is journaled and echoed back in
 /// rst_buf on STATUS_OK.
 #[no_mangle]
-pub extern "C" fn rst_run_exit(handle: u64, value: *const u8, value_len: usize) -> i32 {
+pub extern "C" fn rst_run_exit(handle: u64, value: *const u8, value_len: usize) -> i64 {
     let value = unsafe { bytes(value, value_len) };
     simple_op(handle, Cmd::RunExit(value))
 }
@@ -910,7 +910,7 @@ pub extern "C" fn rst_run_enter_policy(
     max_delay_ms: u64,
     max_attempts: u32,
     max_duration_ms: u64,
-) -> i32 {
+) -> i64 {
     let mut p = RunRetryPolicy::new();
     if initial_delay_ms > 0 {
         p = p.initial_delay(Duration::from_millis(initial_delay_ms));
@@ -942,14 +942,14 @@ pub extern "C" fn rst_run_enter_policy(
 /// rst_run_exit has no way to close the block, and every later attempt fails
 /// with "expected rst_run_exit".
 #[no_mangle]
-pub extern "C" fn rst_run_fail(handle: u64, message: *const c_char, terminal: i32) -> i32 {
+pub extern "C" fn rst_run_fail(handle: u64, message: *const c_char, terminal: i32) -> i64 {
     let msg = unsafe { cstr(message) }.unwrap_or_else(|_| "run failed".into());
     simple_op(handle, Cmd::RunFail(msg, terminal != 0))
 }
 
 /// Complete the invocation successfully with the given output bytes.
 #[no_mangle]
-pub extern "C" fn rst_complete(handle: u64, output: *const u8, output_len: usize) -> i32 {
+pub extern "C" fn rst_complete(handle: u64, output: *const u8, output_len: usize) -> i64 {
     let output = unsafe { bytes(output, output_len) };
     let status = simple_op(handle, Cmd::Complete(output));
     drop_invocation(handle);
@@ -962,7 +962,7 @@ pub extern "C" fn rst_complete(handle: u64, output: *const u8, output_len: usize
 
 /// Fail the invocation with a terminal error (not retried).
 #[no_mangle]
-pub extern "C" fn rst_fail(handle: u64, message: *const c_char) -> i32 {
+pub extern "C" fn rst_fail(handle: u64, message: *const c_char) -> i64 {
     let msg = unsafe { cstr(message) }.unwrap_or_else(|_| "handler failed".into());
     let status = simple_op(handle, Cmd::Fail(msg));
     drop_invocation(handle);
@@ -976,7 +976,7 @@ pub extern "C" fn rst_fail(handle: u64, message: *const c_char) -> i32 {
 /// Abandon an invocation without completing it (e.g. after STATUS_GONE).
 /// Restate will retry / resume it with journal replay.
 #[no_mangle]
-pub extern "C" fn rst_abandon(handle: u64) -> i32 {
+pub extern "C" fn rst_abandon(handle: u64) -> i64 {
     drop_invocation(handle);
     STATUS_OK
 }

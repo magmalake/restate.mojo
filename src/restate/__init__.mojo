@@ -97,10 +97,7 @@ def _cstr(s: String) -> List[UInt8]:
 
 
 def _bytes_to_string(b: List[UInt8]) -> String:
-    var out = String("")
-    for i in range(len(b)):
-        out += chr(Int(b[i]))
-    return out^
+    return String(from_utf8_lossy=Span(b))
 
 
 def _string_to_bytes(s: String) -> List[UInt8]:
@@ -180,12 +177,12 @@ struct App(Movable):
             "rst_last_error"
         )
         var p = func()
-        var out = String("")
+        var out = List[UInt8]()
         var i = 0
         while p[unsafe_offset=i] != 0 and i < 4096:
-            out += chr(Int(p[unsafe_offset=i]))
+            out.append(p[unsafe_offset=i])
             i += 1
-        return out^
+        return _bytes_to_string(out)
 
     def _buf(self) raises -> List[UInt8]:
         """Copy the shim's result buffer for the last operation."""

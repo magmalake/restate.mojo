@@ -1,8 +1,9 @@
 # restate.mojo
 
-[![CI](https://github.com/magmalake/restate.mojo/actions/workflows/ci.yml/badge.svg)](https://github.com/magmalake/restate.mojo/actions/workflows/ci.yml) [![mojoshelf](https://mojoshelf.org/badge/restate-mojo.svg)](https://mojoshelf.org/tins/restate-mojo) [![mojo nightly](https://mojoshelf.org/badge/restate-mojo/nightly.svg)](https://mojoshelf.org/tins/restate-mojo) [![Used by](https://mojourney.dev/badge/magmalake/restate.mojo/used-by.svg)](https://mojourney.dev/repos/magmalake/restate.mojo#used-by) [![Mojo version](https://mojourney.dev/badge/magmalake/restate.mojo/mojo.svg)](https://mojourney.dev/repos/magmalake/restate.mojo)
+[![CI](https://github.com/magmalake/restate.mojo/actions/workflows/ci.yml/badge.svg)](https://github.com/magmalake/restate.mojo/actions/workflows/ci.yml) [![Used by](https://mojourney.dev/badge/magmalake/restate.mojo/used-by.svg)](https://mojourney.dev/repos/magmalake/restate.mojo#used-by) [![Mojo version](https://mojourney.dev/badge/magmalake/restate.mojo/mojo.svg)](https://mojourney.dev/repos/magmalake/restate.mojo)
 
-Durable execution flows in **Mojo**, via [Restate](https://restate.dev).
+Durable execution flows in **Mojo**, via [Restate](https://restate.dev). This is
+an unofficial binding, not a product of Restate.
 
 The Rust shim (`ffi/`) embeds the official Restate Rust SDK: Rust owns the
 HTTP/2 endpoint, the event loop, and the journal. Your business logic is Mojo,
@@ -48,6 +49,17 @@ def main() raises:
     var app = App("Counter", ["add", "get"], object=True)
     _ = app.serve[handle](num_workers=4)     # blocks until app.stop()
 ```
+
+## Install
+
+`restate` is on [Mojo Forge](https://forge.mojolang.org), prebuilt for macOS (Apple silicon) and Linux (x86-64), with the Rust library in the package. It needs exactly Mojo 1.3.0:
+
+```sh
+pixi init app -c conda-forge -c https://conda.modular.com/max -c https://forge.mojolang.org && cd app
+pixi add "mojo-compiler==1.3.0" "https://forge.mojolang.org::restate"
+```
+
+Run your program with `pixi run`: the library is found through `$CONDA_PREFIX`.
 
 ## Serving concurrently
 
@@ -206,12 +218,7 @@ stack up — `it-served` defaults to 18080/19070/15122/19080 for that reason.
   evidence about the worker count rather than about anything else that
   changed.
 
-## Install as a mojoshelf tin
+## License
 
-```sh
-pixi shelf add restate-mojo     # pixi mode (builds shim + .mojopkg)
-shelf add restate-mojo          # or as a git submodule
-```
-
-Maintainers release new versions with `shelf publish` from the repo root
-(see [getting started](https://mojoshelf.org/getting-started)).
+Apache-2.0. The package also contains the Restate Rust SDK (MIT) and other Rust
+crates; `THIRDPARTY.yml` in it has their licenses.

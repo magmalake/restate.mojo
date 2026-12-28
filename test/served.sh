@@ -35,11 +35,13 @@ ADMIN="${RESTATE_IT_ADMIN:-19070}"
 NODE="${RESTATE_IT_NODE:-15122}"
 ENDPOINT="${RESTATE_IT_ENDPOINT:-19080}"
 CLEANUP() {
-    kill "${CHAIN_PID:-0}" "${SERVER_PID:-0}" 2>/dev/null || true
+    stop_tree "${CHAIN_PID:-}" "${SERVER_PID:-}"
     wait 2>/dev/null || true
     rm -rf "$WORK" 2>/dev/null || true
 }
+. "$ROOT/test/lib.sh"
 trap CLEANUP EXIT
+need_free "$INGRESS" "$ADMIN" "$NODE" "$ENDPOINT"
 
 cd "$ROOT"
 mkdir -p build

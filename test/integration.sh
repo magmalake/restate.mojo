@@ -71,12 +71,12 @@ for _ in $(seq 1 20); do
 done
 [ -n "${AID:-}" ] || { echo "FAIL: no awakeable id surfaced" >&2; exit 1; }
 curl -sf -X POST "localhost:$INGRESS/restate/awakeables/$AID/resolve" \
-    -H "content-type: application/json" -d '"pinged"' > /dev/null
+    -H "content-type: application/json" -d '"pinged é 中 😀"' > /dev/null
 for _ in $(seq 1 20); do
     GOT="$(curl -s -X POST localhost:$INGRESS/Counter/dave/get_signal -d '""')"
-    [ "$GOT" = "\"pinged\"" ] && break
+    [ "$GOT" = "\"pinged é 中 😀\"" ] && break
     sleep 1
 done
-expect "awakeable resolved" "\"pinged\"" "$GOT"
+expect "awakeable resolved, as UTF-8" "\"pinged é 中 😀\"" "$GOT"
 
 echo "PASS — durable state, sleep, run journaling, and awakeables through the Mojo bridge"
